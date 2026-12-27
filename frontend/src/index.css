@@ -1,0 +1,192 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #faf9f6;
+    color: #111827;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp subtle dot grid for editorial texture without noise */
+.editorial-grid {
+  background-image: radial-gradient(#d1d5db 0.75px, transparent 0.75px);
+  background-size: 20px 20px;
+}
+
+/* Clean custom focus ring */
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #1b4332;
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   Subtle Editorial Motion System (12px / 400ms ease-out)
+   ========================================================= */
+
+.reveal-base {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Gentle cross-fade + subtle upward settle for tab panel switches */
+@keyframes tabPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tab-panel-enter {
+  animation: tabPanelEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth fade-slide entrance for filtered catalog cards */
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.card-enter {
+  animation: cardEnter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth slide-down reveal for Live Batch Verifier result badge */
+@keyframes verifierSlideDown {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.verifier-reveal {
+  animation: verifierSlideDown 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle calm pulse for the verified green status dot */
+@keyframes statusDotPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(27, 67, 50, 0.4);
+    opacity: 1;
+  }
+  65% {
+    box-shadow: 0 0 0 6px rgba(27, 67, 50, 0);
+    opacity: 0.9;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(27, 67, 50, 0);
+    opacity: 1;
+  }
+}
+
+.status-pulse-dot {
+  animation: statusDotPulse 2.2s ease-out infinite;
+}
+
+/* Subtle slide-over drawer transitions */
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.backdrop-enter {
+  animation: backdropFadeIn 220ms ease-out both;
+}
+
+.drawer-enter {
+  animation: drawerSlideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sliding indicator pill ease */
+.sliding-pill {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out;
+  will-change: transform, width;
+}
+
+/* Accessibility: respect prefers-reduced-motion globally */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-base {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tab-panel-enter,
+  .card-enter,
+  .verifier-reveal,
+  .status-pulse-dot,
+  .backdrop-enter,
+  .drawer-enter {
+    animation: none !important;
+  }
+
+  .sliding-pill {
+    transition: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
