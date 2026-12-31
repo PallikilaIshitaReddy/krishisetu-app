@@ -9,74 +9,18 @@ import {
   ArrowRight
 } from 'lucide-react';
 import ScrollReveal from './ScrollReveal';
+import { useLanguage } from '../i18n/LanguageContext';
 
-const MODEL_DATA = {
-  farmers: {
-    id: 'farmers',
-    label: 'For Farmers',
-    summary:
-      'Shop digitally with complete batch transparency, or get hands-on ordering help from a trusted neighbor at your village Kendra.',
-    steps: [
-      {
-        number: '01',
-        icon: Smartphone,
-        title: 'Browse online or visit local micro-franchise',
-        description:
-          'Compare transparent direct prices on certified seeds, fertilizers, and crop protection from your phone or at the nearest KrishiSetu Kendra.'
-      },
-      {
-        number: '02',
-        icon: QrCode,
-        title: 'QR-verified authentic input',
-        description:
-          'Every sealed pack carries a scannable batch code linked to manufacturer origin, government lab-test status, and exact expiry date.'
-      },
-      {
-        number: '03',
-        icon: PackageCheck,
-        title: 'Doorstep or Kendra pickup',
-        description:
-          'Choose same-day or next-day collection at your village Kendra with a printed GST receipt, or request local last-mile delivery.'
-      }
-    ],
-    footnote: 'Pay only direct MRP or lower — zero hidden advisory or broker fees.'
-  },
-  entrepreneurs: {
-    id: 'entrepreneurs',
-    label: 'For Rural Entrepreneurs',
-    summary:
-      'Launch a trusted local agri-input point in your village without heavy warehouse stock or working-capital risk.',
-    steps: [
-      {
-        number: '01',
-        icon: Store,
-        title: 'Zero-inventory micro-franchise setup',
-        description:
-          'Get onboarded with verified signage, digital catalog access, and direct supply links—no bulk dead stock piling up in your shop.'
-      },
-      {
-        number: '02',
-        icon: Users,
-        title: 'Assist local farmers with digital orders',
-        description:
-          'Help farmers verify batch authenticity, select the right seasonal input, and place pre-booked reservations in minutes.'
-      },
-      {
-        number: '03',
-        icon: Wallet,
-        title: 'Earn transparent commission per order',
-        description:
-          'See your exact per-unit margin upfront on every SKU before confirming orders, with predictable weekly settlement to your bank.'
-      }
-    ],
-    footnote:
-      'Ideal for agri-graduates, Kirana owners, FPO representatives, and progressive farmers.'
-  }
+const STEP_ICONS = {
+  farmers: [Smartphone, QrCode, PackageCheck],
+  entrepreneurs: [Store, Users, Wallet]
 };
 
 export default function PhygitalModel() {
+  const { lang, t } = useLanguage();
   const [activeTab, setActiveTab] = useState('farmers');
-  const current = MODEL_DATA[activeTab];
+  const current = t.model.tabs[activeTab];
+  const icons = STEP_ICONS[activeTab];
 
   const tabListRef = useRef(null);
   const tabRefs = useRef({});
@@ -94,7 +38,7 @@ export default function PhygitalModel() {
 
   useLayoutEffect(() => {
     updateIndicator();
-  }, [updateIndicator]);
+  }, [updateIndicator, lang]);
 
   useEffect(() => {
     const container = tabListRef.current;
@@ -116,14 +60,13 @@ export default function PhygitalModel() {
         <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="max-w-xl">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1B4332]">
-              How It Works
+              {t.model.eyebrow}
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111827]">
-              How the Phygital Model Works
+              {t.model.title}
             </h2>
             <p className="mt-2.5 text-[15px] leading-relaxed text-[#4B5563]">
-              Digital price discovery and lab traceability, paired with the trust and
-              accountability of a local village entrepreneur.
+              {t.model.subtitle}
             </p>
           </div>
 
@@ -132,7 +75,7 @@ export default function PhygitalModel() {
             ref={tabListRef}
             className="relative inline-flex p-1 rounded-lg border border-[#E5E7EB] bg-[#FAF9F6] self-start md:self-auto"
             role="tablist"
-            aria-label="Phygital model audience"
+            aria-label={t.model.tablistAria}
           >
             <span
               aria-hidden="true"
@@ -144,25 +87,25 @@ export default function PhygitalModel() {
               }}
             />
 
-            {Object.values(MODEL_DATA).map((tab) => {
-              const isActive = tab.id === activeTab;
+            {['farmers', 'entrepreneurs'].map((tabId) => {
+              const isActive = tabId === activeTab;
               return (
                 <button
-                  key={tab.id}
+                  key={tabId}
                   ref={(el) => {
-                    tabRefs.current[tab.id] = el;
+                    tabRefs.current[tabId] = el;
                   }}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => setActiveTab(tabId)}
                   className={`relative z-10 px-4 py-2 text-sm font-medium rounded-md transition-colors duration-200 active:scale-[0.98] whitespace-nowrap ${
                     isActive
                       ? 'text-white'
                       : 'text-[#4B5563] hover:text-[#111827]'
                   }`}
                 >
-                  {tab.label}
+                  {t.model.tabs[tabId].label}
                 </button>
               );
             })}
@@ -174,7 +117,7 @@ export default function PhygitalModel() {
             role="tabpanel"
             className="rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] overflow-hidden"
           >
-            <div key={activeTab} className="tab-panel-enter">
+            <div key={`${activeTab}-${lang}`} className="tab-panel-enter">
               <div className="px-6 py-4 border-b border-[#E5E7EB] bg-white">
                 <p className="text-sm text-[#374151] leading-relaxed">
                   {current.summary}
@@ -183,7 +126,7 @@ export default function PhygitalModel() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E7EB]">
                 {current.steps.map((step, index) => {
-                  const Icon = step.icon;
+                  const Icon = icons[index];
                   return (
                     <div
                       key={step.number}
@@ -194,8 +137,8 @@ export default function PhygitalModel() {
                           <span className="w-10 h-10 rounded-lg border border-[#E5E7EB] bg-white flex items-center justify-center text-[#1B4332]">
                             <Icon className="w-5 h-5" />
                           </span>
-                          <span className="text-xs font-semibold tracking-[0.12em] text-[#6B7280] tabular-nums">
-                            STEP {step.number}
+                          <span className="text-xs font-semibold tracking-[0.1em] text-[#6B7280] tabular-nums">
+                            {t.model.stepPrefix} {step.number}
                           </span>
                         </div>
                         <h3 className="text-[16px] font-semibold text-[#111827] leading-snug">
@@ -208,7 +151,7 @@ export default function PhygitalModel() {
 
                       {index < current.steps.length - 1 && (
                         <div className="mt-5 hidden md:flex items-center text-xs font-medium text-[#1B4332]">
-                          <span className="text-[#9CA3AF]">Next step</span>
+                          <span className="text-[#9CA3AF]">{t.model.nextStep}</span>
                           <ArrowRight className="w-3.5 h-3.5 ml-1 text-[#1B4332]" />
                         </div>
                       )}
@@ -223,7 +166,7 @@ export default function PhygitalModel() {
                   href={activeTab === 'farmers' ? '#catalog' : '#verify-partner'}
                   className="font-medium text-[#1B4332] hover:underline underline-offset-2 shrink-0"
                 >
-                  {activeTab === 'farmers' ? 'Browse catalog →' : 'Apply for Kendra →'}
+                  {current.cta}
                 </a>
               </div>
             </div>

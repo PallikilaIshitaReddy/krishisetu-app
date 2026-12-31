@@ -4,9 +4,32 @@
 
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
     background-color: #faf9f6;
     color: #111827;
+  }
+
+  html[lang='hi'] {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html[lang='hi'] h1 {
+    line-height: 1.24;
+    letter-spacing: -0.01em;
+  }
+
+  html[lang='hi'] h2,
+  html[lang='hi'] h3,
+  html[lang='hi'] h4 {
+    line-height: 1.35;
+  }
+
+  html[lang='hi'] p,
+  html[lang='hi'] dd,
+  html[lang='hi'] dt,
+  html[lang='hi'] button,
+  html[lang='hi'] a {
+    line-height: 1.55;
   }
 
   body {

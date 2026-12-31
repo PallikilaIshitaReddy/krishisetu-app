@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export function BrandMark({ className = 'w-8 h-8' }) {
   return (
@@ -52,13 +53,52 @@ export function BrandMark({ className = 'w-8 h-8' }) {
   );
 }
 
+function LanguageToggle({ lang, setLang, ariaLabel }) {
+  return (
+    <div
+      className="inline-flex items-center rounded-full border border-[#E5E7EB] bg-white p-0.5 text-[11px] font-semibold shrink-0"
+      role="group"
+      aria-label={ariaLabel}
+    >
+      <button
+        type="button"
+        onClick={() => setLang('en')}
+        aria-pressed={lang === 'en'}
+        className={`rounded-full px-2.5 py-1 leading-none transition-colors duration-150 whitespace-nowrap ${
+          lang === 'en'
+            ? 'bg-[#1B4332] text-white'
+            : 'text-[#4B5563] hover:text-[#111827]'
+        }`}
+      >
+        EN
+      </button>
+      <span className="text-[#D1D5DB] px-0.5 select-none" aria-hidden="true">
+        |
+      </span>
+      <button
+        type="button"
+        onClick={() => setLang('hi')}
+        aria-pressed={lang === 'hi'}
+        className={`rounded-full px-2.5 py-1 leading-none transition-colors duration-150 whitespace-nowrap ${
+          lang === 'hi'
+            ? 'bg-[#1B4332] text-white'
+            : 'text-[#4B5563] hover:text-[#111827]'
+        }`}
+      >
+        हिंदी
+      </button>
+    </div>
+  );
+}
+
 export default function Navbar({ onApplyFranchise }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { lang, setLang, t } = useLanguage();
 
   const navLinks = [
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'Inputs Catalog', href: '#catalog' },
-    { label: 'Verify & Partner', href: '#verify-partner' }
+    { label: t.nav.howItWorks, href: '#how-it-works' },
+    { label: t.nav.catalog, href: '#catalog' },
+    { label: t.nav.verifyPartner, href: '#verify-partner' }
   ];
 
   const handleApplyClick = () => {
@@ -71,20 +111,23 @@ export default function Navbar({ onApplyFranchise }) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <a
           href="#"
-          className="flex items-center gap-2.5 text-[#111827] hover:opacity-90 transition-opacity"
+          className="flex items-center gap-2.5 text-[#111827] hover:opacity-90 transition-opacity shrink-0"
         >
           <BrandMark />
           <div className="leading-none">
             <span className="text-[17px] font-semibold tracking-tight block">
-              KrishiSetu
+              {t.brand.name}
             </span>
-            <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#6B7280] block mt-0.5">
-              Phygital Agri-Inputs
+            <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#6B7280] block mt-0.5">
+              {t.brand.subtitle}
             </span>
           </div>
         </a>
 
-        <nav className="hidden md:flex items-center gap-6 lg:gap-8" aria-label="Primary">
+        <nav
+          className="hidden md:flex items-center gap-5 lg:gap-7"
+          aria-label={t.nav.primaryAria}
+        >
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -96,13 +139,14 @@ export default function Navbar({ onApplyFranchise }) {
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center shrink-0">
+        <div className="hidden md:flex items-center gap-3 shrink-0">
+          <LanguageToggle lang={lang} setLang={setLang} ariaLabel={t.nav.switchLanguage} />
           <button
             type="button"
             onClick={handleApplyClick}
             className="inline-flex items-center justify-center rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white hover:bg-[#143326] active:scale-[0.98] transition-all duration-150 ease-out whitespace-nowrap"
           >
-            Apply as Franchise
+            {t.nav.applyFranchise}
           </button>
         </div>
 
@@ -110,7 +154,7 @@ export default function Navbar({ onApplyFranchise }) {
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] bg-white text-[#111827]"
-          aria-label="Toggle navigation menu"
+          aria-label={t.nav.toggleMenu}
           aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -120,6 +164,17 @@ export default function Navbar({ onApplyFranchise }) {
       {mobileOpen && (
         <div className="md:hidden border-t border-[#E5E7EB] bg-[#FFFFFF]">
           <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#F3F4F6]">
+              <span className="text-xs font-medium text-[#6B7280]">
+                {t.nav.switchLanguage}
+              </span>
+              <LanguageToggle
+                lang={lang}
+                setLang={setLang}
+                ariaLabel={t.nav.switchLanguage}
+              />
+            </div>
+
             {navLinks.map((link) => (
               <a
                 key={link.href}
@@ -135,7 +190,7 @@ export default function Navbar({ onApplyFranchise }) {
               onClick={handleApplyClick}
               className="mt-1 inline-flex items-center justify-center rounded-lg bg-[#1B4332] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#143326] active:scale-[0.98] transition-all duration-150 ease-out"
             >
-              Apply as Franchise
+              {t.nav.applyFranchise}
             </button>
           </div>
         </div>

@@ -14,15 +14,17 @@ import {
 } from 'lucide-react';
 import { submitInquiry, verifyBatchCode } from '../lib/api';
 import ScrollReveal from './ScrollReveal';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const SAMPLE_CODES = ['KS-SEED-2026', 'KS-FERT-884', 'KS-CROP-412', 'KS-SEED-309'];
+// Canonical backend role values (always sent unchanged to POST /api/inquiries)
 const ROLES = ['Farmer', 'Village Micro-Franchise Applicant'];
 
-function formatDate(isoDate) {
+function formatDate(isoDate, lang) {
   if (!isoDate) return '—';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;
-  return date.toLocaleDateString('en-IN', {
+  return date.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric'
@@ -35,6 +37,8 @@ export default function VerifyPartnerSection({
   preferredRole,
   roleSignal
 }) {
+  const { lang, t } = useLanguage();
+
   // Verifier state
   const [batchInput, setBatchInput] = useState('KS-SEED-2026');
   const [verifying, setVerifying] = useState(false);
@@ -51,10 +55,23 @@ export default function VerifyPartnerSection({
   const [formError, setFormError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
 
+  const getCategoryLabel = (cat) => t.catalog.categories[cat] || cat;
+  const getRoleLabel = (r) =>
+    r === 'Village Micro-Franchise Applicant'
+      ? t.verifyPartner.roleFranchise
+      : t.verifyPartner.roleFarmer;
+
+  const getLabStatusLabel = (status) => {
+    if (lang === 'hi' && status && status.toLowerCase().includes('passed')) {
+      return 'जांच पास — प्रमाणित असली';
+    }
+    return status;
+  };
+
   const runVerification = async (codeToCheck) => {
     const cleaned = String(codeToCheck || '').trim();
     if (!cleaned) {
-      setVerifyError('Enter a printed KrishiSetu batch code to verify.');
+      setVerifyError(t.verifyPartner.emptyCodeError);
       setVerifyResult(null);
       return;
     }
@@ -72,9 +89,7 @@ export default function VerifyPartnerSection({
         setVerifyResult(err.payload);
         setVerifySeq((n) => n + 1);
       } else {
-        setVerifyError(
-          err.message || 'Could not reach verification server. Please try again.'
-        );
+        setVerifyError(err.message || t.verifyPartner.networkError);
       }
     } finally {
       setVerifying(false);
@@ -125,11 +140,17 @@ export default function VerifyPartnerSection({
       setPhone('');
       setVillageDistrict('');
     } catch (err) {
-      setFormError(err.message || 'Submission failed. Please verify your details.');
+      setFormError(err.message || t.verifyPartner.formErrorFallback);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const confirmationMessage = confirmation
+    ? confirmation.inquiry?.role === 'Village Micro-Franchise Applicant'
+      ? t.verifyPartner.successFranchise
+      : t.verifyPartner.successFarmer
+    : '';
 
   return (
     <section
@@ -139,14 +160,13 @@ export default function VerifyPartnerSection({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal className="max-w-2xl mb-10">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1B4332]">
-            Verify &amp; Partner
+            {t.verifyPartner.eyebrow}
           </p>
           <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111827]">
-            Check Batch Authenticity or Join the Network
+            {t.verifyPartner.title}
           </h2>
           <p className="mt-2.5 text-[15px] leading-relaxed text-[#4B5563]">
-            Verify any pack before opening its seal, or register as a farmer or local
-            Village Micro-Franchise partner.
+            {t.verifyPartner.subtitle}
           </p>
         </ScrollReveal>
 
@@ -155,15 +175,15 @@ export default function VerifyPartnerSection({
           <ScrollReveal delay={60}>
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] p-6 sm:p-7">
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-10 h-10 rounded-lg border border-[#E5E7EB] bg-white flex items-center justify-center text-[#1B4332]">
+                <div className="w-10 h-10 rounded-lg border border-[#E5E7EB] bg-white flex items-center justify-center text-[#1B4332] shrink-0">
                   <QrCode className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-[#111827]">
-                    Live Batch Authenticity Verifier
+                    {t.verifyPartner.verifierTitle}
                   </h3>
                   <p className="text-xs text-[#6B7280]">
-                    Queries live lab registry via{' '}
+                    {t.verifyPartner.verifierSubtitlePrefix}{' '}
                     <code className="tabular-nums text-[#374151]">
                       GET /api/verify/:code
                     </code>
@@ -178,8 +198,8 @@ export default function VerifyPartnerSection({
                     type="text"
                     value={batchInput}
                     onChange={(e) => setBatchInput(e.target.value.toUpperCase())}
-                    placeholder="Enter batch code (e.g. KS-SEED-2026)"
-                    aria-label="Batch code"
+                    placeholder={t.verifyPartner.inputPlaceholder}
+                    aria-label={t.verifyPartner.inputAria}
                     className="w-full rounded-lg border border-[#E5E7EB] bg-white pl-10 pr-3.5 py-2.5 text-sm font-medium text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal tabular-nums uppercase transition-colors focus:border-[#1B4332]"
                   />
                 </div>
@@ -193,13 +213,15 @@ export default function VerifyPartnerSection({
                   ) : (
                     <ShieldCheck className="w-4 h-4" />
                   )}
-                  Verify
+                  {t.verifyPartner.verifyBtn}
                 </button>
               </form>
 
               {/* Sample Clickable Chips */}
               <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[#6B7280]">Try sample:</span>
+                <span className="text-xs text-[#6B7280]">
+                  {t.verifyPartner.trySample}
+                </span>
                 {SAMPLE_CODES.map((code) => {
                   const isSelected = batchInput.trim().toUpperCase() === code;
                   return (
@@ -231,7 +253,7 @@ export default function VerifyPartnerSection({
                     className="rounded-xl border border-[#E5E7EB] bg-white p-6 flex items-center gap-3 text-sm text-[#4B5563]"
                   >
                     <Loader2 className="w-4 h-4 animate-spin text-[#1B4332] shrink-0" />
-                    <span>Checking manufacturer &amp; lab certification registry...</span>
+                    <span>{t.verifyPartner.loadingText}</span>
                   </div>
                 )}
 
@@ -256,9 +278,9 @@ export default function VerifyPartnerSection({
                             aria-hidden="true"
                             className="status-pulse-dot w-2 h-2 rounded-full bg-[#1B4332] shrink-0"
                           />
-                          <span>{verifyResult.batch.labTestStatus}</span>
+                          <span>{getLabStatusLabel(verifyResult.batch.labTestStatus)}</span>
                         </span>
-                        <span className="text-xs font-semibold text-[#1B4332] tabular-nums">
+                        <span className="text-xs font-semibold text-[#1B4332] tabular-nums shrink-0">
                           {verifyResult.batch.batchCode}
                         </span>
                       </div>
@@ -266,7 +288,7 @@ export default function VerifyPartnerSection({
                       <div className="p-5 space-y-4">
                         <div>
                           <p className="text-xs text-[#6B7280]">
-                            {verifyResult.batch.category}
+                            {getCategoryLabel(verifyResult.batch.category)}
                           </p>
                           <h4 className="text-base font-semibold text-[#111827] mt-0.5">
                             {verifyResult.batch.productName}
@@ -276,8 +298,8 @@ export default function VerifyPartnerSection({
                         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-[#E5E7EB] text-sm">
                           <div>
                             <dt className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-                              <Building2 className="w-3.5 h-3.5" />
-                              Manufacturer
+                              <Building2 className="w-3.5 h-3.5 shrink-0" />
+                              {t.verifyPartner.manufacturer}
                             </dt>
                             <dd className="mt-0.5 font-medium text-[#111827]">
                               {verifyResult.batch.manufacturer}
@@ -286,8 +308,8 @@ export default function VerifyPartnerSection({
 
                           <div>
                             <dt className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-                              <FlaskConical className="w-3.5 h-3.5" />
-                              Lab Report ID
+                              <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                              {t.verifyPartner.labReportId}
                             </dt>
                             <dd className="mt-0.5 font-medium text-[#111827] tabular-nums">
                               {verifyResult.batch.labReportId}
@@ -296,21 +318,21 @@ export default function VerifyPartnerSection({
 
                           <div>
                             <dt className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-                              <Calendar className="w-3.5 h-3.5" />
-                              Tested On
+                              <Calendar className="w-3.5 h-3.5 shrink-0" />
+                              {t.verifyPartner.testedOn}
                             </dt>
                             <dd className="mt-0.5 font-medium text-[#111827] tabular-nums">
-                              {formatDate(verifyResult.batch.testedDate)}
+                              {formatDate(verifyResult.batch.testedDate, lang)}
                             </dd>
                           </div>
 
                           <div>
                             <dt className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-                              <Calendar className="w-3.5 h-3.5" />
-                              Valid / Expiry Date
+                              <Calendar className="w-3.5 h-3.5 shrink-0" />
+                              {t.verifyPartner.expiryDate}
                             </dt>
                             <dd className="mt-0.5 font-semibold text-[#1B4332] tabular-nums">
-                              {formatDate(verifyResult.batch.expiryDate)}
+                              {formatDate(verifyResult.batch.expiryDate, lang)}
                             </dd>
                           </div>
                         </dl>
@@ -318,7 +340,8 @@ export default function VerifyPartnerSection({
                         <div className="rounded-lg border border-[#E5E7EB] bg-[#FAF9F6] px-3.5 py-2.5 text-xs text-[#374151] flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                           <span>{verifyResult.batch.puritySpec}</span>
                           <span className="text-[#6B7280] tabular-nums shrink-0">
-                            Verified scans: {verifyResult.batch.verifiedScans}
+                            {t.verifyPartner.verifiedScans}:{' '}
+                            {verifyResult.batch.verifiedScans}
                           </span>
                         </div>
                       </div>
@@ -333,7 +356,9 @@ export default function VerifyPartnerSection({
                     <ShieldAlert className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5" />
                     <div>
                       <h4 className="text-sm font-semibold text-[#92400E]">
-                        {verifyResult.expired ? 'Batch Expired' : 'Unverified Batch Code'}
+                        {verifyResult.expired
+                          ? t.verifyPartner.expiredTitle
+                          : t.verifyPartner.unverifiedTitle}
                         {verifyResult.batchCode ? (
                           <span className="ml-2 font-mono text-xs tabular-nums">
                             ({verifyResult.batchCode})
@@ -341,8 +366,9 @@ export default function VerifyPartnerSection({
                         ) : null}
                       </h4>
                       <p className="mt-1 text-xs leading-relaxed text-[#78350F]">
-                        {verifyResult.message ||
-                          'This batch did not pass active authenticity checks. Avoid purchasing unverified packs.'}
+                        {lang === 'hi'
+                          ? t.verifyPartner.unverifiedFallback
+                          : verifyResult.message || t.verifyPartner.unverifiedFallback}
                       </p>
                     </div>
                   </div>
@@ -355,15 +381,15 @@ export default function VerifyPartnerSection({
           <ScrollReveal delay={120}>
             <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-7">
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-10 h-10 rounded-lg border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-center text-[#1B4332]">
+                <div className="w-10 h-10 rounded-lg border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-center text-[#1B4332] shrink-0">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-[#111827]">
-                    Farmer &amp; Micro-Franchise Onboarding
+                    {t.verifyPartner.formTitle}
                   </h3>
                   <p className="text-xs text-[#6B7280]">
-                    Saved securely to backend via{' '}
+                    {t.verifyPartner.formSubtitlePrefix}{' '}
                     <code className="tabular-nums text-[#374151]">
                       POST /api/inquiries
                     </code>
@@ -377,35 +403,39 @@ export default function VerifyPartnerSection({
                     <CheckCircle2 className="w-5 h-5 text-[#1B4332] shrink-0 mt-0.5" />
                     <div>
                       <h4 className="text-base font-semibold text-[#1B4332]">
-                        Submission Received
+                        {t.verifyPartner.submissionReceived}
                       </h4>
                       <p className="mt-1 text-sm text-[#14532D] leading-relaxed">
-                        {confirmation.message}
+                        {confirmationMessage}
                       </p>
                     </div>
                   </div>
 
                   <div className="rounded-lg border border-[#B7E4C7] bg-white px-4 py-3 text-xs space-y-1.5">
-                    <div className="flex justify-between">
-                      <span className="text-[#6B7280]">Reference ID</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#6B7280]">
+                        {t.verifyPartner.referenceId}
+                      </span>
                       <span className="font-semibold text-[#111827] tabular-nums">
                         {confirmation.inquiry?.id}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#6B7280]">Name</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#6B7280]">{t.verifyPartner.nameLabel}</span>
                       <span className="font-medium text-[#111827]">
                         {confirmation.inquiry?.name}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#6B7280]">Role</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#6B7280]">{t.verifyPartner.roleLabel}</span>
                       <span className="font-medium text-[#1B4332]">
-                        {confirmation.inquiry?.role}
+                        {getRoleLabel(confirmation.inquiry?.role)}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#6B7280]">Location</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#6B7280]">
+                        {t.verifyPartner.locationLabel}
+                      </span>
                       <span className="font-medium text-[#111827]">
                         {confirmation.inquiry?.villageDistrict}
                       </span>
@@ -417,7 +447,7 @@ export default function VerifyPartnerSection({
                     onClick={() => setConfirmation(null)}
                     className="inline-flex items-center justify-center rounded-lg border border-[#1B4332]/25 bg-white px-4 py-2 text-xs font-medium text-[#1B4332] hover:border-[#1B4332] active:scale-[0.98] transition-all duration-150"
                   >
-                    Submit another inquiry
+                    {t.verifyPartner.submitAnother}
                   </button>
                 </div>
               ) : (
@@ -425,7 +455,7 @@ export default function VerifyPartnerSection({
                   {/* Role selector */}
                   <div>
                     <span className="block text-xs font-semibold text-[#374151] mb-2">
-                      I am registering as
+                      {t.verifyPartner.registeringAs}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {ROLES.map((item) => {
@@ -447,9 +477,7 @@ export default function VerifyPartnerSection({
                                   active ? 'bg-[#1B4332]' : 'bg-[#D1D5DB]'
                                 }`}
                               />
-                              {item === 'Village Micro-Franchise Applicant'
-                                ? 'Micro-Franchise Applicant'
-                                : 'Farmer'}
+                              <span>{getRoleLabel(item)}</span>
                             </span>
                           </button>
                         );
@@ -462,7 +490,7 @@ export default function VerifyPartnerSection({
                       htmlFor="inquiry-name"
                       className="block text-xs font-semibold text-[#374151] mb-1.5"
                     >
-                      Full Name
+                      {t.verifyPartner.nameLabel}
                     </label>
                     <input
                       id="inquiry-name"
@@ -470,7 +498,7 @@ export default function VerifyPartnerSection({
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Sunita Devi Sharma"
+                      placeholder={t.verifyPartner.fullNamePlaceholder}
                       className="w-full rounded-lg border border-[#E5E7EB] bg-[#FAF9F6] focus:bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] transition-colors"
                     />
                   </div>
@@ -480,7 +508,7 @@ export default function VerifyPartnerSection({
                       htmlFor="inquiry-phone"
                       className="block text-xs font-semibold text-[#374151] mb-1.5"
                     >
-                      Phone Number
+                      {t.verifyPartner.phoneLabel}
                     </label>
                     <input
                       id="inquiry-phone"
@@ -488,7 +516,7 @@ export default function VerifyPartnerSection({
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="e.g. 98260 11223"
+                      placeholder={t.verifyPartner.phonePlaceholder}
                       className="w-full rounded-lg border border-[#E5E7EB] bg-[#FAF9F6] focus:bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] tabular-nums transition-colors"
                     />
                   </div>
@@ -498,7 +526,7 @@ export default function VerifyPartnerSection({
                       htmlFor="inquiry-location"
                       className="block text-xs font-semibold text-[#374151] mb-1.5"
                     >
-                      Village / District
+                      {t.verifyPartner.villageDistrictLabel}
                     </label>
                     <input
                       id="inquiry-location"
@@ -506,7 +534,7 @@ export default function VerifyPartnerSection({
                       required
                       value={villageDistrict}
                       onChange={(e) => setVillageDistrict(e.target.value)}
-                      placeholder="e.g. Ashta, Sehore (MP)"
+                      placeholder={t.verifyPartner.villageDistrictPlaceholder}
                       className="w-full rounded-lg border border-[#E5E7EB] bg-[#FAF9F6] focus:bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] transition-colors"
                     />
                   </div>
@@ -525,12 +553,12 @@ export default function VerifyPartnerSection({
                   >
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                     {role === 'Village Micro-Franchise Applicant'
-                      ? 'Submit Franchise Application'
-                      : 'Register as Farmer'}
+                      ? t.verifyPartner.submitFranchise
+                      : t.verifyPartner.submitFarmer}
                   </button>
 
                   <p className="text-[11px] text-[#6B7280] text-center">
-                    No registration fee · Local district coordinator callback within 24 hours
+                    {t.verifyPartner.formFootnote}
                   </p>
                 </form>
               )}

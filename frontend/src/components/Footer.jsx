@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { BrandMark } from './Navbar';
 import { fetchHealth } from '../lib/api';
 import ScrollReveal from './ScrollReveal';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export default function Footer() {
+  const { t } = useLanguage();
   const [apiStatus, setApiStatus] = useState('checking');
 
   useEffect(() => {
@@ -30,29 +32,29 @@ export default function Footer() {
             <BrandMark className="w-7 h-7" />
             <div>
               <p className="text-sm font-semibold text-[#111827] leading-none">
-                KrishiSetu
+                {t.brand.name}
               </p>
-              <p className="text-xs text-[#6B7280] mt-1">
-                Phygital Agri-Input Marketplace &amp; Rural Micro-Franchise Platform
-              </p>
+              <p className="text-xs text-[#6B7280] mt-1">{t.brand.tagline}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-[#4B5563]">
             <a href="#how-it-works" className="hover:text-[#111827]">
-              How It Works
+              {t.nav.howItWorks}
             </a>
             <a href="#catalog" className="hover:text-[#111827]">
-              Inputs Catalog
+              {t.nav.catalog}
             </a>
             <a href="#verify-partner" className="hover:text-[#111827]">
-              Verify &amp; Partner
+              {t.nav.verifyPartner}
             </a>
           </div>
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6B7280]">
-          <p>© {new Date().getFullYear()} KrishiSetu (Placeholder Brand). Demo data seeded locally.</p>
+          <p>
+            © {new Date().getFullYear()} {t.footer.copyright}
+          </p>
           <div className="inline-flex items-center gap-2">
             <span
               className={`w-2 h-2 rounded-full ${
@@ -65,12 +67,12 @@ export default function Footer() {
               aria-hidden="true"
             />
             <span>
-              API:{' '}
+              {t.footer.apiPrefix}{' '}
               {apiStatus === 'online'
-                ? 'Connected'
+                ? t.footer.apiOnline
                 : apiStatus === 'offline'
-                ? 'Offline'
-                : 'Checking...'}
+                ? t.footer.apiOffline
+                : t.footer.apiChecking}
             </span>
           </div>
         </div>
