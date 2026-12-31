@@ -4,7 +4,7 @@ import { fetchHealth } from '../lib/api';
 import ScrollReveal from './ScrollReveal';
 import { useLanguage } from '../i18n/LanguageContext';
 
-export default function Footer() {
+export default function Footer({ onOpenAdmin }) {
   const { t } = useLanguage();
   const [apiStatus, setApiStatus] = useState('checking');
 
@@ -47,6 +47,18 @@ export default function Footer() {
             </a>
             <a href="#verify-partner" className="hover:text-[#111827]">
               {t.nav.verifyPartner}
+            </a>
+            <a
+              href="/admin"
+              onClick={(e) => {
+                if (onOpenAdmin) {
+                  e.preventDefault();
+                  onOpenAdmin();
+                }
+              }}
+              className="hover:text-[#111827] text-[#6B7280]"
+            >
+              Admin
             </a>
           </div>
         </div>

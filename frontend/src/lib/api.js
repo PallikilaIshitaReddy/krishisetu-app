@@ -55,3 +55,39 @@ export function submitInquiry(payload) {
     body: JSON.stringify(payload)
   });
 }
+
+// Admin API helpers
+export function adminLogin(password) {
+  return request('/api/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ password })
+  });
+}
+
+export function fetchAdminDashboard(password) {
+  return request('/api/admin/dashboard', {
+    headers: {
+      'x-admin-password': password
+    }
+  });
+}
+
+export function updateInquiryStatus(id, status, password) {
+  return request(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      'x-admin-password': password
+    },
+    body: JSON.stringify({ status })
+  });
+}
+
+export function updateOrderStatus(id, status, password) {
+  return request(`/api/admin/orders/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      'x-admin-password': password
+    },
+    body: JSON.stringify({ status })
+  });
+}

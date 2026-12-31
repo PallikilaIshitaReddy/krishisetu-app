@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import PhygitalModel from './components/PhygitalModel';
@@ -6,14 +6,40 @@ import CatalogSection from './components/CatalogSection';
 import VerifyPartnerSection from './components/VerifyPartnerSection';
 import ReserveModal from './components/ReserveModal';
 import Footer from './components/Footer';
+import AdminDashboard from './components/AdminDashboard';
+
+const normalizePath = () => {
+  if (typeof window === 'undefined') return '/';
+  const cleaned = window.location.pathname.replace(/\/+$/, '');
+  return cleaned || '/';
+};
 
 export default function App() {
+  const [pathname, setPathname] = useState(normalizePath);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [prefilledBatchCode, setPrefilledBatchCode] = useState('');
   const [preferredRole, setPreferredRole] = useState(
     'Village Micro-Franchise Applicant'
   );
   const [roleSignal, setRoleSignal] = useState(0);
+
+  useEffect(() => {
+    const handlePopState = () => setPathname(normalizePath());
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigate = (to) => {
+    if (window.location.pathname !== to) {
+      window.history.pushState({}, '', to);
+    }
+    setPathname(to.replace(/\/+$/, '') || '/');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  if (pathname === '/admin') {
+    return <AdminDashboard onNavigateHome={() => navigate('/')} />;
+  }
 
   const scrollToSection = (id) => {
     const el = document.getElementById(id);
@@ -55,7 +81,7 @@ export default function App() {
         />
       </main>
 
-      <Footer />
+      <Footer onOpenAdmin={() => navigate('/admin')} />
 
       <ReserveModal
         product={selectedProduct}

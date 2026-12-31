@@ -1,6 +1,6 @@
 -- KrishiSetu Supabase Database Schema & Seed Data
 -- Run this script once in the Supabase Dashboard -> SQL Editor.
--- All statements are idempotent (safe to re-run without duplicating rows).
+-- All statements are idempotent (safe to re-run without breaking existing tables).
 
 -- 1. Products catalog
 CREATE TABLE IF NOT EXISTS products (
@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS inquiries (
   phone TEXT NOT NULL,
   village_district TEXT NOT NULL,
   role TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -43,13 +44,27 @@ CREATE TABLE IF NOT EXISTS orders (
   phone TEXT NOT NULL,
   village_district TEXT NOT NULL,
   delivery_mode TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Safe migrations for existing deployments missing status columns
+ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'Pending';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'Pending';
+UPDATE inquiries SET status = 'Pending' WHERE status IS NULL;
+UPDATE orders SET status = 'Pending' WHERE status IS NULL;
 
 -- Helpful indexes for filtering & recent listings
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
 CREATE INDEX IF NOT EXISTS idx_inquiries_created_at ON inquiries(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_inquiries_status ON inquiries(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+
+-- Grant table/column permissions across Supabase roles
+GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE products, batches, inquiries, orders
+  TO postgres, anon, authenticated, service_role;
 
 -- Enable Row Level Security (the Express backend connects with SUPABASE_SERVICE_ROLE_KEY,
 -- which securely bypasses RLS while keeping public anon access locked down).
@@ -85,6 +100,6 @@ INSERT INTO batches (code, product_name, manufacturer, status, lab_tested_date, 
 ON CONFLICT (code) DO NOTHING;
 
 -- Seed 1 sample inquiry
-INSERT INTO inquiries (id, name, phone, village_district, role, created_at) VALUES
-  ('KS-INQ-1001', 'Vikram Singh Chouhan', '9826012345', 'Ichhawar, Sehore', 'Village Micro-Franchise Applicant', '2026-12-20T09:15:00.000Z')
+INSERT INTO inquiries (id, name, phone, village_district, role, status, created_at) VALUES
+  ('KS-INQ-1001', 'Vikram Singh Chouhan', '9826012345', 'Ichhawar, Sehore', 'Village Micro-Franchise Applicant', 'Pending', '2026-12-20T09:15:00.000Z')
 ON CONFLICT (id) DO NOTHING;

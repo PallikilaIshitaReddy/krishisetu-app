@@ -12,6 +12,10 @@ const { SEED_PRODUCTS, SEED_BATCHES, SEED_KENDRAS } = require('./data/seed');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'krishisetu2026';
+
+const INQUIRY_STATUSES = ['Pending', 'Approved', 'Rejected'];
+const ORDER_STATUSES = ['Pending', 'Confirmed', 'Dispatched', 'Completed'];
 
 // Lookup maps for rich display metadata not stored in the minimal SQL schema
 const productMetaById = new Map(SEED_PRODUCTS.map((p) => [p.id, p]));
@@ -52,8 +56,8 @@ const corsOptions = {
     }
     return callback(new Error(`Origin ${origin} not allowed by CORS policy.`));
   },
-  methods: ['GET', 'POST', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-password'],
   optionsSuccessStatus: 200
 };
 
@@ -65,6 +69,21 @@ app.use(express.json({ limit: '1mb' }));
 function generateReference(prefix) {
   const num = crypto.randomInt(1000, 9999);
   return `${prefix}-${num}`;
+}
+
+function isValidAdminPassword(candidate) {
+  if (typeof candidate !== 'string' || !candidate) return false;
+  const expectedHash = crypto.createHash('sha256').update(String(ADMIN_PASSWORD)).digest();
+  const actualHash = crypto.createHash('sha256').update(candidate).digest();
+  return crypto.timingSafeEqual(expectedHash, actualHash);
+}
+
+function requireAdmin(req, res, next) {
+  const provided = req.headers['x-admin-password'];
+  if (!isValidAdminPassword(provided)) {
+    return res.status(401).json({ error: 'Unauthorized: invalid admin password.' });
+  }
+  return next();
 }
 
 function mapProductRow(row) {
@@ -123,6 +142,7 @@ function mapInquiryRow(row) {
     villageDistrict: row.village_district,
     village_district: row.village_district,
     role: row.role,
+    status: row.status || 'Pending',
     createdAt: row.created_at,
     created_at: row.created_at
   };
@@ -143,7 +163,7 @@ function mapOrderRow(row) {
     village_district: row.village_district,
     fulfillmentType: row.delivery_mode,
     delivery_mode: row.delivery_mode,
-    status: 'Reserved',
+    status: row.status || 'Pending',
     createdAt: row.created_at,
     created_at: row.created_at
   };
@@ -344,6 +364,7 @@ app.post('/api/orders', requireSupabase, async (req, res) => {
       phone: cleanPhone,
       village_district: cleanVillage,
       delivery_mode: deliveryMode,
+      status: 'Pending',
       created_at: new Date().toISOString()
     };
 
@@ -351,7 +372,7 @@ app.post('/api/orders', requireSupabase, async (req, res) => {
       .from('orders')
       .insert(orderInsert)
       .select(
-        'id, product_id, product_name, quantity, customer_name, phone, village_district, delivery_mode, created_at'
+        'id, product_id, product_name, quantity, customer_name, phone, village_district, delivery_mode, status, created_at'
       )
       .single();
 
@@ -381,7 +402,7 @@ app.get('/api/orders', requireSupabase, async (_req, res) => {
     const { data, count, error } = await supabase
       .from('orders')
       .select(
-        'id, product_id, product_name, quantity, customer_name, phone, village_district, delivery_mode, created_at',
+        'id, product_id, product_name, quantity, customer_name, phone, village_district, delivery_mode, status, created_at',
         { count: 'exact' }
       )
       .order('created_at', { ascending: false })
@@ -426,13 +447,14 @@ app.post('/api/inquiries', requireSupabase, async (req, res) => {
       phone: cleanPhone,
       village_district: cleanLocation,
       role: cleanRole,
+      status: 'Pending',
       created_at: new Date().toISOString()
     };
 
     const { data: inserted, error } = await supabase
       .from('inquiries')
       .insert(inquiryInsert)
-      .select('id, name, phone, village_district, role, created_at')
+      .select('id, name, phone, village_district, role, status, created_at')
       .single();
 
     if (error) return handleSupabaseError(res, 'saving inquiry', error);
@@ -453,7 +475,7 @@ app.get('/api/inquiries', requireSupabase, async (_req, res) => {
   try {
     const { data, count, error } = await supabase
       .from('inquiries')
-      .select('id, name, phone, village_district, role, created_at', { count: 'exact' })
+      .select('id, name, phone, village_district, role, status, created_at', { count: 'exact' })
       .order('created_at', { ascending: false })
       .limit(50);
 
@@ -465,6 +487,123 @@ app.get('/api/inquiries', requireSupabase, async (_req, res) => {
     });
   } catch (error) {
     return handleSupabaseError(res, 'loading inquiries', error);
+  }
+});
+
+// =====================================================================
+// Admin Dashboard API (Protected by x-admin-password header)
+// =====================================================================
+
+app.post('/api/admin/login', (req, res) => {
+  const submittedPassword =
+    (req.body && req.body.password) || req.headers['x-admin-password'] || '';
+  if (!isValidAdminPassword(submittedPassword)) {
+    return res.status(401).json({
+      authenticated: false,
+      error: 'Invalid admin password.'
+    });
+  }
+  return res.json({ authenticated: true });
+});
+
+app.get('/api/admin/dashboard', requireAdmin, requireSupabase, async (_req, res) => {
+  try {
+    const [inquiriesResult, ordersResult] = await Promise.all([
+      supabase
+        .from('inquiries')
+        .select('id, name, phone, village_district, role, status, created_at')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('orders')
+        .select(
+          'id, product_id, product_name, quantity, customer_name, phone, village_district, delivery_mode, status, created_at'
+        )
+        .order('created_at', { ascending: false })
+    ]);
+
+    if (inquiriesResult.error) {
+      return handleSupabaseError(res, 'loading admin inquiries', inquiriesResult.error);
+    }
+    if (ordersResult.error) {
+      return handleSupabaseError(res, 'loading admin orders', ordersResult.error);
+    }
+
+    const inquiries = (inquiriesResult.data || []).map(mapInquiryRow);
+    const orders = (ordersResult.data || []).map(mapOrderRow);
+
+    const pendingFranchises = inquiries.filter(
+      (i) => i.role === 'Village Micro-Franchise Applicant' && i.status === 'Pending'
+    ).length;
+    const pendingOrders = orders.filter((o) => o.status === 'Pending').length;
+
+    return res.json({
+      summary: {
+        totalInquiries: inquiries.length,
+        pendingFranchises,
+        totalOrders: orders.length,
+        pendingOrders
+      },
+      inquiries,
+      orders
+    });
+  } catch (error) {
+    return handleSupabaseError(res, 'loading admin dashboard', error);
+  }
+});
+
+app.patch('/api/admin/inquiries/:id', requireAdmin, requireSupabase, async (req, res) => {
+  try {
+    const nextStatus = String((req.body && req.body.status) || '').trim();
+    if (!INQUIRY_STATUSES.includes(nextStatus)) {
+      return res.status(400).json({
+        error: `Invalid status. Allowed values: ${INQUIRY_STATUSES.join(', ')}.`
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('inquiries')
+      .update({ status: nextStatus })
+      .eq('id', req.params.id)
+      .select('id, name, phone, village_district, role, status, created_at')
+      .maybeSingle();
+
+    if (error) return handleSupabaseError(res, 'updating inquiry status', error);
+    if (!data) {
+      return res.status(404).json({ error: 'Inquiry not found.' });
+    }
+
+    return res.json({ inquiry: mapInquiryRow(data) });
+  } catch (error) {
+    return handleSupabaseError(res, 'updating inquiry status', error);
+  }
+});
+
+app.patch('/api/admin/orders/:id', requireAdmin, requireSupabase, async (req, res) => {
+  try {
+    const nextStatus = String((req.body && req.body.status) || '').trim();
+    if (!ORDER_STATUSES.includes(nextStatus)) {
+      return res.status(400).json({
+        error: `Invalid status. Allowed values: ${ORDER_STATUSES.join(', ')}.`
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('orders')
+      .update({ status: nextStatus })
+      .eq('id', req.params.id)
+      .select(
+        'id, product_id, product_name, quantity, customer_name, phone, village_district, delivery_mode, status, created_at'
+      )
+      .maybeSingle();
+
+    if (error) return handleSupabaseError(res, 'updating order status', error);
+    if (!data) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    return res.json({ order: mapOrderRow(data) });
+  } catch (error) {
+    return handleSupabaseError(res, 'updating order status', error);
   }
 });
 
