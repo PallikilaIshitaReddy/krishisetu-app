@@ -8,27 +8,49 @@ ensureStoreFile();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const RAW_ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'http://localhost:5173';
 
-const allowedOrigins = RAW_ALLOWED_ORIGIN.split(',')
-  .map((origin) => origin.trim().replace(/\/$/, ''))
+const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, '');
+
+const envAllowedOrigins = (process.env.ALLOWED_ORIGIN || '')
+  .split(',')
+  .map(normalizeOrigin)
   .filter(Boolean);
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      // Allow non-browser tools (curl, health checks) and configured origins
-      if (!origin) return callback(null, true);
-      const normalized = origin.replace(/\/$/, '');
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
-        return callback(null, true);
-      }
-      return callback(new Error(`Origin ${origin} not allowed by CORS policy.`));
-    },
-    methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-  })
+const defaultAllowedOrigins = ['https://vercel.app', 'http://localhost:5173'];
+const allowedOrigins = Array.from(
+  new Set([...defaultAllowedOrigins, ...envAllowedOrigins])
 );
+
+const isAllowedVercelSubdomain = (origin) => {
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.vercel.app');
+  } catch {
+    return false;
+  }
+};
+
+const corsOptions = {
+  origin(origin, callback) {
+    // Allow non-browser tools (curl, health checks)
+    if (!origin) return callback(null, true);
+    const normalized = normalizeOrigin(origin);
+    if (
+      allowedOrigins.includes('*') ||
+      allowedOrigins.includes(normalized) ||
+      isAllowedVercelSubdomain(normalized)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS policy.`));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '1mb' }));
 
